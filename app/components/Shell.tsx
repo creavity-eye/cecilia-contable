@@ -12,7 +12,10 @@ export default function Shell({ u, children }: { u: Usuario; children: React.Rea
           <nav className="flex gap-3 text-sm">
             <Link href="/">Panel</Link>
             <Link href="/modulos/facturas">Facturas</Link>
+            {(u.rol !== "colaborador" || u.permisos.includes("compras")) && <Link href="/modulos/egresos">Egresos</Link>}
+            {(u.rol !== "colaborador" || u.permisos.includes("inventarios")) && <Link href="/modulos/inventarios">Inventarios</Link>}
             {(u.rol !== "colaborador" || u.permisos.includes("bancos")) && <Link href="/modulos/bancos">Bancos</Link>}
+            {(u.rol !== "colaborador" || u.permisos.includes("impuestos")) && <Link href="/modulos/impuestos">Impuestos</Link>}
             {u.rol === "dueno" && <Link href="/usuarios">Usuarios</Link>}
             {u.rol === "dueno" && <Link href="/sedes/nueva">+ Sede</Link>}
           </nav>
