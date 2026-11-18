@@ -4,10 +4,10 @@
 // contra la norma vigente (SMMLV y auxilio de transporte 2026, Ley 2466 de 2025 sobre recargos y jornada).
 
 export const PARAMS = {
-  smmlv: 1_423_500,            // VERIFICAR decreto SMMLV 2026
-  auxilioTransporte: 200_000,  // VERIFICAR decreto 2026
-  horasMes: 220,               // VERIFICAR jornada vigente (Ley 2101 de 2021)
-  recargos: { extraDiurna: 0.25, extraNocturna: 0.75, nocturno: 0.35, dominical: 0.8 }, // VERIFICAR Ley 2466/2025
+  smmlv: 1_750_905,            // 2026: Decreto 159 de 2026 (antes Dec. 1469/2025) — ver docs/FUENTES.md
+  auxilioTransporte: 249_095,  // 2026: Decreto 1470 de 2025
+  horasMes: 210,               // 42 h/semana desde el 15-jul-2026 (Ley 2101 de 2021)
+  recargos: { extraDiurna: 0.25, extraNocturna: 0.75, nocturno: 0.35, dominical: 0.9 }, // dominical 90 % jul-2026→jun-2027 (Ley 2466 de 2025); nocturno desde las 7 p. m.
   empleado: { salud: 0.04, pension: 0.04 },
   empleador: { pension: 0.12, arl: 0.00522, caja: 0.04 }, // salud, ICBF y SENA exonerados (ET art. 114-1) si aplica: VERIFICAR
   provisiones: { cesantias: 0.0833, interesesCesantias: 0.01, prima: 0.0833, vacaciones: 0.0417 },
@@ -42,7 +42,7 @@ export function liquidar(e: Empleado, p = PARAMS) {
 }
 
 export function empleadosPrueba(sedeIds: string[]): Empleado[] {
-  const base = [["Cocinero(a) jefe", 2_800_000], ["Auxiliar de cocina", 1_423_500], ["Mesero(a)", 1_500_000], ["Cajero(a)", 1_600_000], ["Administrador(a)", 3_500_000]] as const;
+  const base = [["Cocinero(a) jefe", 3_200_000], ["Auxiliar de cocina", 1_750_905], ["Mesero(a)", 1_800_000], ["Cajero(a)", 1_900_000], ["Administrador(a)", 4_200_000]] as const;
   const nombres = ["Ana", "Luis", "Marta", "Jorge", "Paola", "Diego", "Sara", "Iván", "Lucía", "Óscar", "Rosa", "Camilo", "Nora", "Felipe", "Julia"];
   return sedeIds.flatMap((s, i) => base.map(([cargo, salario], j) => ({
     id: `e-${s}-${j}`, nombre: nombres[(i * 5 + j) % nombres.length], cargo, sedeId: s, salario,

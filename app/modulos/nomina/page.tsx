@@ -16,7 +16,7 @@ export default async function Nomina() {
     <Shell u={u}>
       <h1 className="text-2xl font-bold">3 · Liquidación y causación de nómina · octubre</h1>
       <p className="text-sm text-stone-500 mb-2">Horas extra, recargos, prestaciones y seguridad social. Se causa en World Office como documento contable; la nómina electrónica a la DIAN sigue en World Office o en el proveedor actual.</p>
-      <p className="text-xs text-amber-700 mb-4">⚠ Parámetros de ejemplo por verificar: SMMLV {$(PARAMS.smmlv)}, auxilio {$(PARAMS.auxilioTransporte)}, {PARAMS.horasMes} h/mes, recargo dominical {PARAMS.recargos.dominical * 100} %.</p>
+      <p className="text-xs text-amber-700 mb-4">Parámetros 2026 (fuentes en docs/FUENTES.md): SMMLV {$(PARAMS.smmlv)}, auxilio {$(PARAMS.auxilioTransporte)}, {PARAMS.horasMes} h/mes, recargo dominical {PARAMS.recargos.dominical * 100} %.</p>
       {sedes.map((s) => {
         const liqs = emps.filter((e) => e.sedeId === s.id).map((e) => liquidar(e));
         const asiento = asientoNomina(liqs, s.centroCosto);

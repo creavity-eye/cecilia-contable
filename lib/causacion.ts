@@ -30,6 +30,8 @@ export const REGLAS: Record<string, { cuenta: string; nombre: string; categoria:
   "900777888": { cuenta: "513525", nombre: "Gasto aseo y cafetería", categoria: "Aseo" },
 };
 
+export const RETEFUENTE = { uvt: 52_374, uvtMinimas: 27, tarifa: 0.025 };
+
 export function causar(f: Factura, centroCosto: string): Causacion {
   const avisos: string[] = [];
   const r = REGLAS[f.nitProveedor];
@@ -45,8 +47,14 @@ export function causar(f: Factura, centroCosto: string): Causacion {
     L("240810", "IVA descontable", f.iva, "D"),
     L("220505", "Proveedores nacionales", f.total, "C"),
   ];
-  // Retención en la fuente: tarifa y base mínima en UVT se aplican desde configuración verificada (pendiente).
-  avisos.push("Retefuente/ReteICA: se calcula con tarifas configuradas por el contador (pendiente de verificar).");
+  // Retención en la fuente por compras: 2,5 % (declarante) si la base supera la cuantía mínima.
+  // UVT 2026 = $52.374 (Res. DIAN 000238/2025). La cuantía mínima (10 o 27 UVT) está en discusión: la fija el contador.
+  const baseMin = RETEFUENTE.uvtMinimas * RETEFUENTE.uvt;
+  if (f.subtotal >= baseMin && cta.cuenta.startsWith("14")) {
+    const ret = Math.round(f.subtotal * RETEFUENTE.tarifa);
+    lineas[2] = L("220505", "Proveedores nacionales", f.total - ret, "C");
+    lineas.push(L("236540", "Retención en la fuente por compras 2,5 %", ret, "C"));
+  }
   const d = lineas.reduce((a, l) => a + l.debito, 0), c = lineas.reduce((a, l) => a + l.credito, 0);
   if (Math.abs(f.subtotal + f.iva - f.total) > 1) avisos.push("Subtotal + IVA no coincide con el total de la factura.");
   return { factura: f, lineas, regla: r ? `${r.categoria} → ${r.cuenta}` : "sin regla", cuadra: Math.abs(d - c) < 1, avisos };
