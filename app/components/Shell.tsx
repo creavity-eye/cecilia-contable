@@ -11,6 +11,8 @@ export default function Shell({ u, children }: { u: Usuario; children: React.Rea
           <span className="font-bold">Cecilia · Contabilidad</span>
           <nav className="flex gap-3 text-sm">
             <Link href="/">Panel</Link>
+            <Link href="/modulos/facturas">Facturas</Link>
+            {(u.rol !== "colaborador" || u.permisos.includes("bancos")) && <Link href="/modulos/bancos">Bancos</Link>}
             {u.rol === "dueno" && <Link href="/usuarios">Usuarios</Link>}
             {u.rol === "dueno" && <Link href="/sedes/nueva">+ Sede</Link>}
           </nav>

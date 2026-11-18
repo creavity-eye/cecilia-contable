@@ -13,7 +13,7 @@ export interface Usuario {
 }
 export interface VentaMes { sedeId: string; mes: string; ventas: number; costoAlimento: number; nomina: number; gastos: number }
 export interface Pendiente { id: string; sedeId: string; modulo: string; descripcion: string; valor: number; estado: "por_aprobar" | "aprobado" | "enviado_wo" | "error" }
-export interface DB { sedes: Sede[]; usuarios: Usuario[]; ventas: VentaMes[]; pendientes: Pendiente[] }
+export interface DB { sedes: Sede[]; usuarios: Usuario[]; ventas: VentaMes[]; pendientes: Pendiente[]; xmlCargados?: { sedeId: string; xml: string; aprobado?: boolean }[] }
 
 const FILE = path.join(process.cwd(), "data", "db.json");
 

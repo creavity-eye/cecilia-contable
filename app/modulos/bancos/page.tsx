@@ -1,0 +1,38 @@
+import { usuarioActual } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { conciliar, datosPrueba } from "@/lib/conciliacion";
+import Shell from "../../components/Shell";
+
+const $ = (n?: number) => n === undefined ? "" : "$" + n.toLocaleString("es-CO");
+const COLOR = { conciliado: "bg-emerald-100 text-emerald-800", datafono: "bg-sky-100 text-sky-800", solo_banco: "bg-amber-100 text-amber-800", solo_libros: "bg-red-100 text-red-700" };
+const TXT = { conciliado: "conciliado", datafono: "datáfono", solo_banco: "solo en banco", solo_libros: "solo en libros" };
+
+export default async function Bancos() {
+  const u = await usuarioActual();
+  if (u.rol === "colaborador" && !u.permisos.includes("bancos")) redirect("/");
+  const { banco, libro, ventasDatafono } = datosPrueba();
+  const cruces = conciliar(banco, libro, ventasDatafono);
+  const n = (e: string) => cruces.filter((c) => c.estado === e).length;
+
+  return (
+    <Shell u={u}>
+      <h1 className="text-2xl font-bold">6 · Conciliación bancaria · Chapinero · octubre</h1>
+      <p className="text-sm text-stone-500 mb-4">Cruza el extracto con los egresos, separa los abonos de datáfono (comisión y retenciones) y propone causar los gastos bancarios.</p>
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        {(["conciliado", "datafono", "solo_banco", "solo_libros"] as const).map((e) => (
+          <div key={e} className="bg-white rounded-xl p-4 shadow-sm"><div className="text-xs text-stone-500">{TXT[e]}</div><div className="text-2xl font-bold">{n(e)}</div></div>
+        ))}
+      </section>
+      <section className="bg-white rounded-xl shadow-sm overflow-x-auto">
+        <table className="w-full text-sm"><thead className="bg-stone-50 text-left"><tr><th className="p-3">Estado</th><th>Extracto</th><th>Valor banco</th><th>Libros</th><th>Valor libros</th><th>Qué hacer</th></tr></thead>
+          <tbody>{cruces.map((c, i) => (
+            <tr key={i} className="border-t">
+              <td className="p-3"><span className={`text-xs px-2 py-0.5 rounded-full ${COLOR[c.estado]}`}>{TXT[c.estado]}</span></td>
+              <td>{c.banco ? `${c.banco.fecha} · ${c.banco.descripcion}` : ""}</td><td>{$(c.banco?.valor)}</td>
+              <td>{c.libro ? `${c.libro.fecha} · ${c.libro.documento}` : ""}</td><td>{$(c.libro?.valor)}</td>
+              <td>{c.nota}</td>
+            </tr>))}</tbody></table>
+      </section>
+    </Shell>
+  );
+}
