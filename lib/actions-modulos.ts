@@ -33,3 +33,25 @@ export async function aprobarFactura(fd: FormData) {
   if (db.xmlCargados?.[i]) db.xmlCargados[i].aprobado = true;
   guardarDB(db); revalidatePath("/modulos/facturas");
 }
+
+export async function enviarAWO() {
+  const u = await usuarioActual(); if (u.rol === "colaborador") return;
+  const { WorldOfficeClient } = await import("./worldoffice");
+  const { leerUBL, causar, aDocumentoWO } = await import("./causacion");
+  const wo = new WorldOfficeClient();
+  const db = leerDB();
+  for (const x of db.xmlCargados ?? []) {
+    if (!x.aprobado || x.envio?.ok) continue;
+    const sede = db.sedes.find((s) => s.id === x.sedeId)!;
+    const doc = aDocumentoWO(causar(leerUBL(x.xml, x.sedeId), sede.centroCosto), sede.nombre);
+    const r = await wo.enviar(doc);
+    x.envio = { ok: r.ok, idWO: r.idWO, error: r.error, fecha: new Date().toISOString(), intentos: (x.envio?.intentos ?? 0) + 1 };
+  }
+  guardarDB(db); revalidatePath("/integracion");
+}
+
+export async function aprobarTodas() {
+  const u = await usuarioActual(); if (u.rol === "colaborador") return;
+  const db = leerDB(); (db.xmlCargados ?? []).forEach((x) => (x.aprobado = true));
+  guardarDB(db); revalidatePath("/integracion"); revalidatePath("/modulos/facturas");
+}

@@ -16,6 +16,8 @@ export default function Shell({ u, children }: { u: Usuario; children: React.Rea
             {(u.rol !== "colaborador" || u.permisos.includes("inventarios")) && <Link href="/modulos/inventarios">Inventarios</Link>}
             {(u.rol !== "colaborador" || u.permisos.includes("bancos")) && <Link href="/modulos/bancos">Bancos</Link>}
             {(u.rol !== "colaborador" || u.permisos.includes("impuestos")) && <Link href="/modulos/impuestos">Impuestos</Link>}
+            {(u.rol !== "colaborador" || u.permisos.includes("nomina")) && <Link href="/modulos/nomina">Nómina</Link>}
+            {u.rol !== "colaborador" && <Link href="/integracion">World Office</Link>}
             {u.rol === "dueno" && <Link href="/usuarios">Usuarios</Link>}
             {u.rol === "dueno" && <Link href="/sedes/nueva">+ Sede</Link>}
           </nav>
