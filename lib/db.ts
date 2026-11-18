@@ -15,7 +15,7 @@ export interface VentaMes { sedeId: string; mes: string; ventas: number; costoAl
 export interface Pendiente { id: string; sedeId: string; modulo: string; descripcion: string; valor: number; estado: "por_aprobar" | "aprobado" | "enviado_wo" | "error" }
 export interface DB { sedes: Sede[]; usuarios: Usuario[]; ventas: VentaMes[]; pendientes: Pendiente[]; xmlCargados?: { sedeId: string; xml: string; aprobado?: boolean; envio?: { ok: boolean; idWO?: string; error?: string; fecha: string; intentos: number } }[] }
 
-const FILE = path.join(process.cwd(), "data", "db.json");
+const FILE = process.env.VERCEL ? "/tmp/cecilia-db.json" : path.join(process.cwd(), "data", "db.json");
 
 // Generador determinista (misma semilla = mismos datos en cada demo)
 function rng(seed: number) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
