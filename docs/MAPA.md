@@ -45,7 +45,7 @@ Por sede y consolidado: ventas, food cost %, nómina, gastos, margen, impuestos 
 - Umbrales del semáforo (food cost meta 35 %): son metas de gestión, no ley.
 - Saldos bancarios y ventas de las 3 sedes son datos de demostración.
 - Cifras legales pendientes de confirmar: ICA de Chía, base mínima de retefuente (10 vs 27 UVT), avisos y tableros 15 %. Son parámetros editables.
-- Producción real exige: token real de WO para validar nombres de endpoints, y pasar la base de JSON a Postgres (6 pasos en `docs/COSTOS.md`).
+- Producción real exige: token real de WO (los endpoints ya están verificados contra la spec pública api.worldoffice.cloud/swagger; WO no tiene sandbox), y pasar la base de JSON a Postgres (6 pasos en `docs/COSTOS.md`).
 
 ## Cómo entrar (demo)
 - App: https://cecilia-production.up.railway.app → elegir usuario (Dueña, Contador, Colaboradora).
