@@ -1,6 +1,6 @@
 import { exigirDueno } from "@/lib/auth";
 import { leerDB } from "@/lib/db";
-import { crearUsuario, alternarUsuario, eliminarUsuario } from "@/lib/actions";
+import { crearUsuario, alternarUsuario, eliminarUsuario, editarUsuario } from "@/lib/actions";
 import Shell from "../components/Shell";
 
 const PERMISOS = ["soportes", "inventarios", "compras", "nomina", "bancos", "impuestos"];
@@ -24,6 +24,18 @@ export default async function Usuarios() {
                 <form action={alternarUsuario}><input type="hidden" name="id" value={x.id} /><button className="underline">{x.activo ? "Suspender" : "Activar"}</button></form>
                 <form action={eliminarUsuario}><input type="hidden" name="id" value={x.id} /><button className="text-red-600 underline">Eliminar</button></form>
               </span>
+            )}
+            {x.id !== u.id && (
+              <details className="w-full"><summary className="cursor-pointer text-emerald-700 underline">Editar</summary>
+                <form action={editarUsuario} className="mt-2 space-y-2">
+                  <input type="hidden" name="id" value={x.id} />
+                  <input name="nombre" defaultValue={x.nombre} className="border rounded-lg p-2 w-full" />
+                  <select name="rol" defaultValue={x.rol} className="border rounded-lg p-2 w-full"><option value="colaborador">Colaborador</option><option value="contador">Contador</option></select>
+                  <div>{db.sedes.map((s) => <label key={s.id} className="mr-4"><input type="checkbox" name="sedes" value={s.id} defaultChecked={x.sedes.includes(s.id)} /> {s.nombre}</label>)}</div>
+                  <div>{PERMISOS.map((p) => <label key={p} className="mr-4"><input type="checkbox" name="permisos" value={p} defaultChecked={x.permisos.includes(p as never)} /> {p}</label>)}</div>
+                  <button className="bg-emerald-700 text-white rounded-lg px-3 py-1">Guardar cambios</button>
+                </form>
+              </details>
             )}
           </div>
         ))}

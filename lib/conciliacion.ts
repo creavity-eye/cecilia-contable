@@ -18,6 +18,8 @@ export function conciliar(banco: MovBanco[], libro: MovLibro[], ventasDatafono: 
     // 2. Mismo valor y fecha ±3 días
     const i = libro.findIndex((l, k) => !usados.has(k) && l.valor === b.valor && dias(l.fecha, b.fecha) <= 3);
     if (i >= 0) { usados.add(i); cruces.push({ banco: b, libro: libro[i], estado: "conciliado", nota: "Cruce exacto" }); continue; }
+    if (/DESEMBOLSO CREDITO/i.test(b.descripcion)) { cruces.push({ banco: b, estado: "solo_banco", nota: "Ingreso de crédito bancario: causar obligación financiera (2105)" }); continue; }
+    if (/TARJETA CREDITO|PAGO TC/i.test(b.descripcion)) { cruces.push({ banco: b, estado: "solo_banco", nota: "Pago de tarjeta de crédito: cruzar contra el extracto de la tarjeta (2105)" }); continue; }
     const gasto = /GMF|4X1000|COMISION|CUOTA MANEJO|INTERES/i.test(b.descripcion);
     cruces.push({ banco: b, estado: "solo_banco", nota: gasto ? "Gasto bancario: se propone causarlo" : "Sin soporte en libros: revisar" });
   }
@@ -33,7 +35,7 @@ export function datosPrueba(sedeIdx = 0) {
   const f = 1 + sedeIdx * 0.15; const k = (v: number) => Math.round(v * f);
   const d = datosBase();
   return {
-    banco: d.banco.map((b) => ({ ...b, valor: /GMF|COMISION/.test(b.descripcion) ? b.valor : k(b.valor) })),
+    banco: d.banco.map((b) => ({ ...b, valor: /GMF|COMISION|INTERES/.test(b.descripcion) ? b.valor : k(b.valor) })),
     libro: d.libro.map((l) => ({ ...l, valor: k(l.valor) })),
     ventasDatafono: d.ventasDatafono.map((v) => ({ ...v, bruto: k(v.bruto) })),
   };
@@ -49,6 +51,9 @@ function datosBase() {
     { fecha: "2026-10-31", descripcion: "GMF 4X1000", valor: -98000 },
     { fecha: "2026-10-31", descripcion: "COMISION CUOTA MANEJO", valor: -32000 },
     { fecha: "2026-10-20", descripcion: "TRANSFERENCIA RECIBIDA", valor: 1200000 },
+    { fecha: "2026-10-22", descripcion: "DESEMBOLSO CREDITO CAPITAL TRABAJO", valor: 30000000 },
+    { fecha: "2026-10-25", descripcion: "PAGO TARJETA CREDITO EMPRESARIAL", valor: -2150000 },
+    { fecha: "2026-10-31", descripcion: "INTERES CREDITO CAPITAL TRABAJO", valor: -412000 },
   ];
   const libro: MovLibro[] = [
     { fecha: "2026-10-02", descripcion: "Egreso CE-201 Carnes del Sabana", valor: -4760000, documento: "CE-201" },
@@ -58,4 +63,9 @@ function datosBase() {
   ];
   const ventasDatafono = [{ fecha: "2026-10-04", bruto: 4000000 }, { fecha: "2026-10-11", bruto: 5430000 }];
   return { banco, libro, ventasDatafono };
+}
+
+// Gastos bancarios del mes a causar (GMF, comisiones, cuota de manejo, intereses) y descuentos de datáfono.
+export function gastosBancariosMes(cruces: Cruce[]) {
+  return cruces.filter((c) => c.banco && /GMF|4X1000|COMISION|CUOTA MANEJO|INTERES/i.test(c.banco.descripcion)).reduce((a, c) => a + Math.abs(c.banco!.valor), 0);
 }

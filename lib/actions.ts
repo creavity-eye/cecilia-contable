@@ -34,6 +34,16 @@ export async function alternarUsuario(fd: FormData) {
   const u = db.usuarios.find((x) => x.id === id); if (u) u.activo = !u.activo;
   guardarDB(db); revalidatePath("/usuarios");
 }
+export async function editarUsuario(fd: FormData) {
+  const yo = await exigirDueno();
+  const db = leerDB(); const id = String(fd.get("id"));
+  const u = db.usuarios.find((x) => x.id === id); if (!u || id === yo.id) return;
+  u.nombre = String(fd.get("nombre") || u.nombre);
+  u.rol = (fd.get("rol") as Rol) || u.rol;
+  u.sedes = u.rol === "colaborador" ? fd.getAll("sedes").map(String) : ["*"];
+  u.permisos = u.rol === "colaborador" ? (fd.getAll("permisos").map(String) as Permiso[]) : [];
+  guardarDB(db); revalidatePath("/usuarios");
+}
 export async function eliminarUsuario(fd: FormData) {
   const yo = await exigirDueno();
   const db = leerDB(); const id = String(fd.get("id"));

@@ -44,14 +44,14 @@ export function egresosPrueba() {
 
 // ---------- Módulo 5: inventarios ----------
 export const RECETAS: Record<string, Record<string, number>> = {
-  "Bandeja paisa": { "Carne de res (kg)": 0.2, "Frijol (kg)": 0.15, "Arroz (kg)": 0.12, "Huevo (und)": 1, "Empaque domicilio (und)": 0.3 },
-  "Ajiaco": { "Pollo (kg)": 0.18, "Papa (kg)": 0.35, "Mazorca (und)": 0.5, "Empaque domicilio (und)": 0.3 },
-  "Churrasco": { "Carne de res (kg)": 0.35, "Papa (kg)": 0.2, "Empaque domicilio (und)": 0.2 },
+  "Bandeja paisa": { "Carne de res (kg)": 0.2, "Frijol (kg)": 0.15, "Arroz (kg)": 0.12, "Huevo (und)": 1, "Empaque domicilio (und)": 0.3, "Desengrasante aseo (l)": 0.02 },
+  "Ajiaco": { "Pollo (kg)": 0.18, "Papa (kg)": 0.35, "Mazorca (und)": 0.5, "Empaque domicilio (und)": 0.3, "Desengrasante aseo (l)": 0.02 },
+  "Churrasco": { "Carne de res (kg)": 0.35, "Papa (kg)": 0.2, "Empaque domicilio (und)": 0.2, "Desengrasante aseo (l)": 0.02 },
 };
 export function inventarioPrueba(sedeIdx: number) {
   const f = 1 + sedeIdx * 0.15;
   const vendidos: Record<string, number> = { "Bandeja paisa": Math.round(820 * f), "Ajiaco": Math.round(640 * f), "Churrasco": Math.round(410 * f) };
-  const inicial: Record<string, number> = { "Carne de res (kg)": 420 * f, "Frijol (kg)": 160 * f, "Arroz (kg)": 130 * f, "Huevo (und)": 1000 * f, "Pollo (kg)": 140 * f, "Papa (kg)": 420 * f, "Mazorca (und)": 380 * f, "Empaque domicilio (und)": 700 * f };
+  const inicial: Record<string, number> = { "Carne de res (kg)": 420 * f, "Frijol (kg)": 160 * f, "Arroz (kg)": 130 * f, "Huevo (und)": 1000 * f, "Pollo (kg)": 140 * f, "Papa (kg)": 420 * f, "Mazorca (und)": 380 * f, "Empaque domicilio (und)": 700 * f, "Desengrasante aseo (l)": 60 * f };
   const compras: Record<string, number> = { "Carne de res (kg)": 120 * f, "Papa (kg)": 150 * f, "Pollo (kg)": 30 * f };
   return { vendidos, inicial, compras };
 }

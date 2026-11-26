@@ -1,6 +1,6 @@
 import { usuarioActual } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { conciliar, datosPrueba } from "@/lib/conciliacion";
+import { conciliar, datosPrueba, gastosBancariosMes } from "@/lib/conciliacion";
 import { leerDB, sedesVisibles } from "@/lib/db";
 import Shell from "../../components/Shell";
 
@@ -26,12 +26,13 @@ function Sede({ nombre, banco: entidad, idx }: { nombre: string; banco: string; 
   return (
     <div className="mb-10">
       <h1 className="text-2xl font-bold">6 · Conciliación bancaria · {nombre} · {entidad} · octubre</h1>
-      <p className="text-sm text-stone-500 mb-4">Cruza el extracto con los egresos, separa los abonos de datáfono (comisión y retenciones) y propone causar los gastos bancarios.</p>
+      <p className="text-sm text-stone-500 mb-4">Cruza el extracto con los egresos, separa los abonos de datáfono (comisión y retenciones), identifica créditos bancarios y tarjetas de crédito, y propone causar los gastos bancarios.</p>
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {(["conciliado", "datafono", "solo_banco", "solo_libros"] as const).map((e) => (
           <div key={e} className="bg-white rounded-xl p-4 shadow-sm"><div className="text-xs text-stone-500">{TXT[e]}</div><div className="text-2xl font-bold">{n(e)}</div></div>
         ))}
       </section>
+      <p className="mb-4 text-sm bg-white rounded-xl p-3 shadow-sm">Gastos bancarios del mes a causar (GMF, comisiones, intereses): <b>{$(gastosBancariosMes(cruces))}</b> · cuenta 5305 · también se identifican créditos bancarios y pagos de tarjeta de crédito.</p>
       <section className="bg-white rounded-xl shadow-sm overflow-x-auto">
         <table className="w-full text-sm"><thead className="bg-stone-50 text-left"><tr><th className="p-3">Estado</th><th>Extracto</th><th>Valor banco</th><th>Libros</th><th>Valor libros</th><th>Qué hacer</th></tr></thead>
           <tbody>{cruces.map((c, i) => (
