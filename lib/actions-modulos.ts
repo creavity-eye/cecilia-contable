@@ -29,10 +29,10 @@ export async function cargarXML(fd: FormData) {
   if (rechazados.length) redirect(`/modulos/facturas?error=${encodeURIComponent(rechazados.join(", "))}`);
 }
 
-// Solo la dueña. Agrega facturas de prueba sin borrar las existentes (aprobadas o enviadas); evita duplicados por CUFE.
+// Solo la dueña y solo en demo. Agrega facturas de prueba sin borrar las existentes (aprobadas o enviadas); evita duplicados por CUFE.
 export async function cargarMuestras() {
-  const u = await usuarioActual(); if (u.rol !== "dueno") return;
-  const db = leerDB(); db.xmlCargados ??= [];
+  const u = await usuarioActual(); if (u.rol !== "dueno" || !DEMO) return; // en producción nunca se mezclan facturas de prueba
+  const db = leerDB(); db.xmlCargados ??= []; if (!db.sedes.length) return;
   const existentes = new Set(db.xmlCargados.map((x) => idFactura(x.xml)));
   const agregar = (sedeId: string, xml: string) => { const id = idFactura(xml); if (!existentes.has(id)) { existentes.add(id); db.xmlCargados!.push({ sedeId, xml }); } };
   db.sedes.forEach((s, i) => PROVEEDORES_PRUEBA.forEach(([nit, nom], j) => {

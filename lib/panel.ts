@@ -1,20 +1,22 @@
 // Indicadores del panel de la dueña. TODO se deriva de la DB y de los mismos cálculos de cada módulo
-// (no hay cifras pegadas a mano): ventas/costos de db.ventas, facturas y envíos de db.xmlCargados,
+// (no hay cifras pegadas a mano): ventas/costos de ventasSede(), facturas y envíos de db.xmlCargados,
 // impuestos de impuestosSede(), bancos de conciliar(), inventario de cruzarInventario()/sugerirCompras().
+// En producción todo sale de las cargas reales (lib/cargas.ts); lo que falte se reporta, no se inventa.
 import type { DB, Sede } from "./db";
+import { DEMO } from "./config";
 import { leerUBL, causar } from "./causacion";
-import { impuestosSede, inventarioPrueba, cruzarInventario, conteoPrueba, sugerirCompras } from "./modulos";
-import { conciliar, datosPrueba, saldoInicialBanco } from "./conciliacion";
+import { impuestosSede, cruzarInventario, sugerirCompras } from "./modulos";
+import { conciliar } from "./conciliacion";
+import { ventasSede, bancosSede, inventarioSede, mesActual, type Faltante } from "./cargas";
 
-export const MES_ACTUAL = "2026-10";
-
-// Retenciones practicadas por la sede (ReteICA y retefuente que le hicieron los clientes/datáfonos).
-// Demo: proporción fija de las ventas (misma fórmula que usaba el módulo de impuestos); en producción vienen de los certificados.
-export function impuestosDeSede(db: DB, s: Sede, mes = MES_ACTUAL) {
+// Retenciones practicadas a la sede (ReteICA y retefuente que le hicieron los clientes/datáfonos).
+// Demo: proporción fija de las ventas. Producción: las de la carga "Ventas y costos del mes" (de los certificados).
+export function impuestosDeSede(db: DB, s: Sede, mes = mesActual(db)) {
   const i = db.sedes.indexOf(s);
-  const v = db.ventas.find((x) => x.sedeId === s.id && x.mes === mes);
+  const v = ventasSede(db, s.id).find((x) => x.mes === mes);
   const ventas = v?.ventas ?? 0;
-  const t = impuestosSede(ventas, s.tarifaIcaPorMil, s.cobraAvisos !== false, Math.round(ventas * 0.0004 * (i + 1)), Math.round(ventas * 0.001));
+  const t = impuestosSede(ventas, s.tarifaIcaPorMil, s.cobraAvisos !== false,
+    DEMO ? Math.round(ventas * 0.0004 * (i + 1)) : v?.reteIca ?? 0, DEMO ? Math.round(ventas * 0.001) : v?.reteFuente ?? 0);
   // Retención en la fuente que la sede practicó a proveedores (cuenta 236540) según la causación de sus facturas.
   const retePracticada = (db.xmlCargados ?? []).filter((x) => x.sedeId === s.id).reduce((a, x) => {
     const c = causar(leerUBL(x.xml, x.sedeId), s.centroCosto);
@@ -23,18 +25,19 @@ export function impuestosDeSede(db: DB, s: Sede, mes = MES_ACTUAL) {
   return { ...t, retePracticada, totalPorPagar: t.inc + t.icaNeto + retePracticada };
 }
 
-export function indicadoresSede(db: DB, s: Sede) {
-  const idx = db.sedes.indexOf(s);
-  const hist = db.ventas.filter((x) => x.sedeId === s.id).sort((a, b) => a.mes.localeCompare(b.mes));
-  const v = hist.find((x) => x.mes === MES_ACTUAL) ?? { sedeId: s.id, mes: MES_ACTUAL, ventas: 0, costoAlimento: 0, nomina: 0, gastos: 0 };
+export function indicadoresSede(db: DB, s: Sede, mes = mesActual(db)) {
+  const hist = ventasSede(db, s.id).filter((x) => x.mes <= mes).sort((a, b) => a.mes.localeCompare(b.mes)).slice(-3);
+  const v = hist.find((x) => x.mes === mes) ?? { sedeId: s.id, mes, ventas: 0, costoAlimento: 0, nomina: 0, gastos: 0 };
   const margen = v.ventas - v.costoAlimento - v.nomina - v.gastos;
   const foodCost = v.ventas ? v.costoAlimento / v.ventas : 0;
-  const imp = impuestosDeSede(db, s);
+  const imp = impuestosDeSede(db, s, mes);
+  const faltan: Faltante[] = DEMO || hist.some((x) => x.mes === mes) ? [] : [{ tipo: "ventas_mes", sedeId: s.id, sede: s.nombre, mes }];
 
-  // Bancos
-  const d = datosPrueba(idx);
-  const cruces = conciliar(d.banco, d.libro, d.ventasDatafono);
-  const saldoBanco = saldoInicialBanco(idx) + d.banco.reduce((a, b) => a + b.valor, 0);
+  // Bancos (último mes cargado de la sede)
+  const b = bancosSede(db, s);
+  if (!b.ok) faltan.push(...b.faltan);
+  const cruces = b.ok ? conciliar(b.banco, b.libro, b.ventasDatafono) : [];
+  const saldoBanco = b.ok ? b.saldoFinal : 0;
   const sinConciliar = cruces.filter((c) => c.estado === "solo_banco" || c.estado === "solo_libros");
   const valorSinConciliar = sinConciliar.reduce((a, c) => a + Math.abs(c.banco?.valor ?? c.libro?.valor ?? 0), 0);
 
@@ -49,8 +52,9 @@ export function indicadoresSede(db: DB, s: Sede) {
   };
 
   // Inventario y compras sugeridas
-  const inv = inventarioPrueba(idx);
-  const filasInv = cruzarInventario(inv, conteoPrueba(inv));
+  const inv = inventarioSede(db, s);
+  if (!inv.ok) faltan.push(...inv.faltan);
+  const filasInv = inv.ok ? cruzarInventario(inv.d, inv.conteo, inv.recetas) : [];
   const ajustes = filasInv.filter((r) => r.ajuste);
   const compras = sugerirCompras(filasInv);
 
@@ -67,13 +71,14 @@ export function indicadoresSede(db: DB, s: Sede) {
   if (erroresBandeja) ambar.push(`${erroresBandeja} documento(s) con error en la bandeja`);
   if (ajustes.length) ambar.push(`${ajustes.length} ajuste(s) de inventario`);
   if (sinConciliar.length) ambar.push(`${sinConciliar.length} partida(s) sin conciliar`);
+  if (faltan.length) ambar.push(`falta cargar ${faltan.length} archivo(s) de datos`);
   if (pendientes.length + porAprobar.length > 5) ambar.push(`${pendientes.length + porAprobar.length} pendientes`);
   const semaforo: "rojo" | "ambar" | "verde" = motivos.length ? "rojo" : ambar.length ? "ambar" : "verde";
 
   return {
     s, v, hist, margen, foodCost, imp, saldoBanco, sinConciliar: sinConciliar.length, valorSinConciliar,
     porAprobar: porAprobar.length, valorPorAprobar: porAprobar.reduce((a, { f }) => a + f.total, 0), wo,
-    ajustes: ajustes.length, compras, pendientes: pendientes.length, semaforo, motivos: [...motivos, ...ambar],
+    ajustes: ajustes.length, compras, pendientes: pendientes.length, semaforo, motivos: [...motivos, ...ambar], faltan,
   };
 }
 

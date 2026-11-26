@@ -55,17 +55,19 @@ export function inventarioPrueba(sedeIdx: number) {
   const compras: Record<string, number> = { "Carne de res (kg)": 120 * f, "Papa (kg)": 150 * f, "Pollo (kg)": 30 * f };
   return { vendidos, inicial, compras };
 }
-export function cruzarInventario(d: ReturnType<typeof inventarioPrueba>, conteoFisico: Record<string, number>) {
+export interface DatosInventario { vendidos: Record<string, number>; inicial: Record<string, number>; compras: Record<string, number> }
+// Recetas: en demo las de arriba; en producción las cargadas por la sede. Un plato sin receta no descuenta insumos.
+export function cruzarInventario(d: DatosInventario, conteoFisico: Record<string, number>, recetas: Record<string, Record<string, number>> = RECETAS) {
   const consumo: Record<string, number> = {};
-  for (const [plato, n] of Object.entries(d.vendidos)) for (const [ins, q] of Object.entries(RECETAS[plato])) consumo[ins] = (consumo[ins] ?? 0) + q * n;
-  return Object.keys(d.inicial).map((ins) => {
-    const teorico = d.inicial[ins] + (d.compras[ins] ?? 0) - (consumo[ins] ?? 0);
+  for (const [plato, n] of Object.entries(d.vendidos)) for (const [ins, q] of Object.entries(recetas[plato] ?? {})) consumo[ins] = (consumo[ins] ?? 0) + q * n;
+  return [...new Set([...Object.keys(d.inicial), ...Object.keys(consumo)])].map((ins) => {
+    const teorico = (d.inicial[ins] ?? 0) + (d.compras[ins] ?? 0) - (consumo[ins] ?? 0);
     const fisico = conteoFisico[ins] ?? teorico;
     const dif = fisico - teorico; const pct = teorico ? dif / teorico : 0;
     return { insumo: ins, consumo: consumo[ins] ?? 0, teorico, fisico, dif, pct, ajuste: Math.abs(pct) > 0.03 };
   });
 }
-export function conteoPrueba(d: ReturnType<typeof inventarioPrueba>) {
+export function conteoPrueba(d: DatosInventario) {
   const filas = cruzarInventario(d, {});
   return Object.fromEntries(filas.map((r, i) => [r.insumo, Math.max(0, r.teorico * (i % 3 === 0 ? 0.93 : 0.995))]));
 }

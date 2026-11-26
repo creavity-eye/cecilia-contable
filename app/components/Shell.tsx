@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Usuario } from "@/lib/db";
 import { salir } from "@/lib/actions";
+import { tiposPermitidos, nombreMes, TIPO, type Faltante } from "@/lib/cargas";
 
 export default function Shell({ u, children, oscuro = false }: { u: Usuario; children: React.ReactNode; oscuro?: boolean }) {
   const etiqueta = { dueno: "Dueño", contador: "Contador", colaborador: "Colaborador" }[u.rol];
@@ -17,6 +18,7 @@ export default function Shell({ u, children, oscuro = false }: { u: Usuario; chi
             {(u.rol !== "colaborador" || u.permisos.includes("bancos")) && <Link href="/modulos/bancos">Bancos</Link>}
             {(u.rol !== "colaborador" || u.permisos.includes("impuestos")) && <Link href="/modulos/impuestos">Impuestos</Link>}
             {(u.rol !== "colaborador" || u.permisos.includes("nomina")) && <Link href="/modulos/nomina">Nómina</Link>}
+            {tiposPermitidos(u).length > 0 && <Link href="/cargas">Cargar datos</Link>}
             {u.rol !== "colaborador" && <Link href="/integracion">World Office</Link>}
             {u.rol !== "colaborador" && <Link href="/modulos/migracion">Migración</Link>}
             {u.rol === "dueno" && <Link href="/usuarios">Usuarios</Link>}
@@ -35,4 +37,19 @@ export default function Shell({ u, children, oscuro = false }: { u: Usuario; chi
 // Etiqueta discreta para módulos cuyos datos son sintéticos (bancos, inventarios, nómina).
 export function DatosEjemplo() {
   return <span className="align-middle ml-2 text-[11px] font-normal px-2 py-0.5 rounded-full bg-stone-200 text-stone-600">Datos de ejemplo</span>;
+}
+
+// Estado vacío de producción: qué archivo falta, de qué sede y de qué mes, con enlace directo a la carga.
+export function FaltaCargar({ faltan }: { faltan: Faltante[] }) {
+  return (
+    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900 space-y-1">
+      {faltan.map((f) => (
+        <p key={f.tipo + f.sedeId}>Falta cargar <b>{TIPO[f.tipo].nombre}</b> de {f.sede} para {nombreMes(f.mes)} ·{" "}
+          <Link className="underline" href={`/cargas?${new URLSearchParams({ tipo: f.tipo, sede: f.sedeId, mes: f.mes })}`}>cargar</Link></p>
+      ))}
+    </div>
+  );
+}
+export function SinSedes({ u }: { u: Usuario }) {
+  return <p className="text-sm bg-white rounded-xl shadow-sm p-4">Aún no hay sedes. {u.rol === "dueno" ? <Link className="underline" href="/sedes/nueva">Crear la primera sede</Link> : "La dueña debe crear la primera sede."}</p>;
 }

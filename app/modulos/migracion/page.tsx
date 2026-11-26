@@ -10,7 +10,7 @@ const FASES = [
   ["1", "Inventario", "PUC, terceros, centros de costo y sedes exportados de WO", "Conteos cuadran con WO"],
   ["2", "Mapeo", "Proveedor → cuenta → centro de costo por sede; tarifas ICA por municipio", "Contador firma la tabla"],
   ["3", "Carga inicial", "Saldos iniciales, inventario de apertura, empleados", "Balance de prueba = WO al corte"],
-  ["4", "Paralelo 1 sede", "Chapinero opera en la plataforma y en el método actual", "Diferencia 0 en el cierre semanal"],
+  ["4", "Paralelo 1 sede", "La sede piloto opera en la plataforma y en el método actual", "Diferencia 0 en el cierre semanal"],
   ["5", "Paralelo todas las sedes", "Se suman las demás sedes", "Diferencia 0 en todas"],
   ["6", "Corte", "La plataforma envía a WO por API", "Primer cierre sin hojas de cálculo"],
 ];

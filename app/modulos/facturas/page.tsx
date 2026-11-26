@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { leerDB, sedesVisibles } from "@/lib/db";
 import { leerUBL, causar, aDocumentoWO } from "@/lib/causacion";
 import { cargarXML, cargarMuestras, aprobarFactura } from "@/lib/actions-modulos";
+import { DEMO } from "@/lib/config";
 import Shell from "../../components/Shell";
 
 const $ = (n: number) => n ? "$" + n.toLocaleString("es-CO") : "";
@@ -37,7 +38,7 @@ export default async function Facturas({ searchParams }: { searchParams: Promise
             <button className="bg-emerald-700 text-white rounded px-3 py-1">Cargar XML</button>
           </form>
         )}
-        {dueno && <form action={cargarMuestras}><button className="bg-white rounded-xl shadow-sm p-3 text-sm">Cargar facturas de prueba</button></form>}
+        {dueno && DEMO && sedes.length > 0 && <form action={cargarMuestras}><button className="bg-white rounded-xl shadow-sm p-3 text-sm">Cargar facturas de prueba</button></form>}
       </div>
 
       {error && <p className="mb-4 text-sm text-red-700">XML no reconocido como factura electrónica: {error}</p>}

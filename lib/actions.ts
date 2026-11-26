@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { leerDB, guardarDB, generarVentas, sedesVisibles, type Permiso, type Rol } from "./db";
+import { leerDB, guardarDB, generarVentas, sedesVisibles, reiniciarDB, type Permiso, type Rol } from "./db";
 import { exigirDueno, usuarioActual, COOKIE } from "./auth";
 import { firmar, claveValida, hashClave, bloqueado, registrarFallo, limpiarFallos } from "./sesion";
 import { DEMO } from "./config";
@@ -100,4 +100,10 @@ export async function aprobar(fd: FormData) {
   if (!p || !sedesVisibles(u, db).some((s) => s.id === p.sedeId)) return;
   p.estado = "aprobado";
   guardarDB(db); revalidatePath("/");
+}
+
+// Solo demo: deja los datos de prueba como al inicio (para grabar el video limpio). En producción no existe.
+export async function reiniciarDemo() {
+  await exigirDueno(); if (!DEMO) return;
+  reiniciarDB(); revalidatePath("/"); redirect("/");
 }

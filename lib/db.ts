@@ -17,9 +17,14 @@ export interface Usuario {
   id: string; nombre: string; email: string; rol: Rol; sedes: string[]; permisos: Permiso[]; activo: boolean;
   clave?: string; // hash scrypt (solo producción)
 }
-export interface VentaMes { sedeId: string; mes: string; ventas: number; costoAlimento: number; nomina: number; gastos: number }
+export interface VentaMes { sedeId: string; mes: string; ventas: number; costoAlimento: number; nomina: number; gastos: number;
+  reteIca?: number; reteFuente?: number } // retenciones que le practicaron a la sede (solo producción, de la carga del mes)
+// Datos reales cargados por CSV (ver lib/cargas.ts): por tipo → sede → mes (AAAA-MM). Una carga nueva reemplaza la del mismo mes.
+export type Fila = Record<string, string | number | string[] | null>;
+export interface Carga { filas: Fila[]; cargadoPor: string; fecha: string }
 export interface Pendiente { id: string; sedeId: string; modulo: string; descripcion: string; valor: number; estado: "por_aprobar" | "aprobado" | "enviado_wo" | "error" }
-export interface DB { sedes: Sede[]; usuarios: Usuario[]; ventas: VentaMes[]; pendientes: Pendiente[]; xmlCargados?: { sedeId: string; xml: string; aprobado?: boolean; enviando?: string; envio?: { ok: boolean; idWO?: string; error?: string; fecha: string; intentos: number } }[] }
+export interface DB { sedes: Sede[]; usuarios: Usuario[]; ventas: VentaMes[]; pendientes: Pendiente[];
+  cargas?: Record<string, Record<string, Record<string, Carga>>>; xmlCargados?: { sedeId: string; xml: string; aprobado?: boolean; enviando?: string; envio?: { ok: boolean; idWO?: string; error?: string; fecha: string; intentos: number } }[] }
 
 const DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 const FILE = path.join(DIR, "db.json");

@@ -1,8 +1,10 @@
 import { usuarioActual } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { leerDB, sedesVisibles } from "@/lib/db";
-import { inventarioPrueba, cruzarInventario, conteoPrueba, sugerirCompras } from "@/lib/modulos";
-import Shell, { DatosEjemplo } from "../../components/Shell";
+import { cruzarInventario, sugerirCompras } from "@/lib/modulos";
+import { inventarioSede, nombreMes } from "@/lib/cargas";
+import { DEMO } from "@/lib/config";
+import Shell, { DatosEjemplo, FaltaCargar, SinSedes } from "../../components/Shell";
 
 const n = (x: number) => x.toLocaleString("es-CO", { maximumFractionDigits: 1 });
 
@@ -13,15 +15,19 @@ export default async function Inventarios() {
   const sedes = sedesVisibles(u, db);
   return (
     <Shell u={u}>
-      <h1 className="text-2xl font-bold">5 · Inventarios y 4 · Planeación de compras <DatosEjemplo /></h1>
+      <h1 className="text-2xl font-bold">5 · Inventarios y 4 · Planeación de compras {DEMO && <DatosEjemplo />}</h1>
       <p className="text-sm text-stone-500 mb-4">Platos vendidos × receta estándar = consumo teórico. Se compara con el conteo físico; diferencias de más de 3 % generan un ajuste para el contador.</p>
+      {sedes.length === 0 && <SinSedes u={u} />}
       {sedes.map((s) => {
-        const d = inventarioPrueba(db.sedes.indexOf(s));
-        const filas = cruzarInventario(d, conteoPrueba(d));
+        const r = inventarioSede(db, s);
+        if (!r.ok) return <section key={s.id} className="mb-8"><h2 className="font-semibold mb-2">{s.nombre} · {nombreMes(r.mes)}</h2><FaltaCargar faltan={r.faltan} /></section>;
+        const d = r.d;
+        const filas = cruzarInventario(d, r.conteo, r.recetas);
         const compras = sugerirCompras(filas);
         return (
           <section key={s.id} className="mb-8">
-            <h2 className="font-semibold mb-2">{s.nombre} · vendidos: {Object.entries(d.vendidos).map(([p, q]) => `${p} ${q}`).join(" · ")}</h2>
+            <h2 className="font-semibold mb-2">{s.nombre}{DEMO ? "" : ` · ${nombreMes(r.mes)}`} · vendidos: {Object.entries(d.vendidos).map(([p, q]) => `${p} ${q}`).join(" · ")}</h2>
+            {r.sinReceta.length > 0 && <p className="text-sm text-amber-700 mb-2">⚠ Platos vendidos sin receta cargada (no descuentan insumos): {r.sinReceta.join(", ")}.</p>}
             <div className="bg-white rounded-xl shadow-sm overflow-x-auto mb-3">
               <table className="w-full text-sm"><thead className="bg-stone-50 text-left"><tr><th className="p-2">Insumo</th><th>Consumo receta</th><th>Saldo sistema</th><th>Conteo físico</th><th>Diferencia</th><th></th></tr></thead>
                 <tbody>{filas.map((r) => (

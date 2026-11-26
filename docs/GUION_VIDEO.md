@@ -77,6 +77,13 @@ Unos 40 segundos por módulo. Pasa por cada pantalla y di una sola idea.
 - **Bancos:** concilia el extracto con los libros y separa la comisión y las retenciones del datáfono. Identifica los créditos bancarios y los pagos de tarjeta, y propone causar los gastos bancarios del mes.
 - **Impuestos:** calcula el ICA según el municipio de cada sede y avisos y tableros solo donde aplica. También concilia la retención de ICA, la retención en la fuente y el impuesto al consumo.
 
+**Cierre del bloque (30 s) · Cargar datos:**
+- **Pantalla:** Cargar datos.
+- **Dices:**
+  - En la operación real, cada módulo se alimenta de lo que ya tiene el restaurante: el extracto del banco, el reporte del punto de venta, las recetas, el conteo físico y los empleados.
+  - Cada carga tiene su plantilla y se rechaza si viene con errores.
+  - Si algo falta, la plataforma lo dice en vez de inventar cifras.
+
 ## 7. Conexión con World Office Cloud · 12:00–14:00
 **Pantalla:** World Office. Abres el desplegable "Cómo se conecta".
 **Dices:**

@@ -2,13 +2,15 @@ import { usuarioActual } from "@/lib/auth";
 import { leerDB, sedesVisibles } from "@/lib/db";
 import { aprobar } from "@/lib/actions";
 import { indicadoresSede, consolidar, type IndicadoresSede } from "@/lib/panel";
-import Shell from "./components/Shell";
+import { mesActual, nombreMes, TIPO } from "@/lib/cargas";
+import Link from "next/link";
+import Shell, { SinSedes } from "./components/Shell";
 
 const M = (n: number) => "$" + (n / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " M";
 const P = (n: number) => (n * 100).toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
 const ORO = "#c9a45c", TEAL = "#3fa7a0", ROJO = "#d4644a", AMBAR = "#e0a83a", VERDE = "#5fae6e";
 const COLOR_SEM = { rojo: ROJO, ambar: AMBAR, verde: VERDE };
-const MESES: Record<string, string> = { "2026-08": "ago", "2026-09": "sep", "2026-10": "oct" };
+const MES_CORTO = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 const card = "bg-[#211b15] border border-[#3a3026] rounded-2xl";
 
@@ -54,7 +56,7 @@ function Tendencia({ f }: { f: IndicadoresSede }) {
           <g key={x.mes}>
             <rect x={bx} y={H - vh} width={bw} height={vh} rx={3} fill={ORO} opacity={0.35} />
             <rect x={bx + 8} y={H - mh} width={bw - 16} height={mh} rx={2} fill={VERDE} />
-            <text x={bx + bw / 2} y={H + 12} textAnchor="middle" fontSize="9" fill="#a8a29e">{MESES[x.mes] ?? x.mes}</text>
+            <text x={bx + bw / 2} y={H + 12} textAnchor="middle" fontSize="9" fill="#a8a29e">{MES_CORTO[Number(x.mes.slice(5, 7)) - 1] ?? x.mes}</text>
           </g>
         );
       })}
@@ -84,7 +86,8 @@ export default async function Panel() {
   const u = await usuarioActual();
   const db = leerDB();
   const sedes = sedesVisibles(u, db);
-  const filas = sedes.map((s) => indicadoresSede(db, s));
+  const mes = mesActual(db);
+  const filas = sedes.map((s) => indicadoresSede(db, s, mes));
   const t = consolidar(filas);
   const verValores = u.rol !== "colaborador";
   const ids = new Set(sedes.map((s) => s.id));
@@ -96,7 +99,7 @@ export default async function Panel() {
       <div className="flex flex-wrap items-end gap-3 mb-6">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-[#c9a45c]">Restaurantes Cecilia</p>
-          <h1 className="text-3xl font-semibold">Panel de control · octubre 2026</h1>
+          <h1 className="text-3xl font-semibold">Panel de control · {nombreMes(mes)}</h1>
         </div>
         <p className="ml-auto text-sm text-stone-400">{sedes.length} sede(s) · {verValores ? "consolidado y por sede" : "vista operativa (sin valores)"}</p>
       </div>
@@ -125,6 +128,7 @@ export default async function Panel() {
         </section>
       )}
 
+      {sedes.length === 0 && <div className="text-stone-900 mb-6"><SinSedes u={u} /></div>}
       <section className="grid lg:grid-cols-3 gap-4 mb-6">
         {filas.map((f) => (
           <article key={f.s.id} className={`${card} p-5`}>
@@ -162,6 +166,9 @@ export default async function Panel() {
             </div>
             {f.compras.length > 0 && (
               <p className="text-xs text-stone-300 mt-3"><span className="text-[#c9a45c]">Comprar (7 días):</span> {f.compras.map((c) => `${c.insumo.replace(/ \(.*\)/, "")} ${Math.ceil(c.comprar).toLocaleString("es-CO")}`).join(" · ")}</p>
+            )}
+            {f.faltan.length > 0 && (
+              <p className="text-xs text-stone-300 mt-3"><span style={{ color: AMBAR }}>Falta cargar:</span> {f.faltan.map((x) => `${TIPO[x.tipo].nombre} (${nombreMes(x.mes)})`).join(" · ")} · <Link href="/cargas" className="underline">Cargar datos</Link></p>
             )}
             <p className="text-xs mt-3" style={{ color: COLOR_SEM[f.semaforo] }}>{f.motivos.length ? f.motivos.join(" · ") : "Todo en orden"}</p>
           </article>

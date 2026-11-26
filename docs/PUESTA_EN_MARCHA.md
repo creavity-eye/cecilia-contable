@@ -29,6 +29,7 @@ Antes de activar producción hay que **borrar el `db.json` de la demo** del volu
 2. **Usuarios**: contador y colaboradores, con su contraseña inicial y sus permisos.
 3. **Reglas de cuenta por proveedor**: el contador revisa la primera factura de cada proveedor y la regla queda guardada.
 4. **Parámetros tributarios**: el contador confirma la base mínima de retención en la fuente vigente (10 o 27 UVT) y las tarifas ICA.
+5. **Datos del mes** en **Cargar datos** (`/cargas`): por sede y mes, un CSV por tipo (extracto bancario, movimientos en libros, ventas de datáfono, empleados de nómina, ventas por plato, recetas, inventario y conteo físico, pagos a proveedores, ventas y costos del mes). Cada tipo tiene su plantilla descargable. En producción los módulos solo calculan con lo cargado: lo que falte aparece como "Falta cargar … de … para …", nunca con cifras de ejemplo.
 
 ## 4. Primer envío controlado
 1. Cargar 3 facturas reales de una sede, aprobarlas y enviarlas.

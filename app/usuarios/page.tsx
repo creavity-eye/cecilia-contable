@@ -1,6 +1,6 @@
 import { exigirDueno } from "@/lib/auth";
 import { leerDB } from "@/lib/db";
-import { crearUsuario, alternarUsuario, eliminarUsuario, editarUsuario } from "@/lib/actions";
+import { crearUsuario, alternarUsuario, eliminarUsuario, editarUsuario, reiniciarDemo } from "@/lib/actions";
 import Shell from "../components/Shell";
 import { DEMO } from "@/lib/config";
 
@@ -16,7 +16,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   const db = leerDB();
   return (
     <Shell u={u}>
-      <div className="flex items-center justify-between mb-4"><h1 className="text-2xl font-bold">Usuarios y accesos</h1><a href="/api/respaldo" className="text-sm underline">Descargar respaldo de datos</a></div>
+      <div className="flex items-center justify-between mb-4"><h1 className="text-2xl font-bold">Usuarios y accesos</h1><span className="flex gap-4 items-center"><a href="/api/respaldo" className="text-sm underline">Descargar respaldo de datos</a>{DEMO && <form action={reiniciarDemo}><button className="text-sm underline text-stone-500">Reiniciar datos de demostración</button></form>}</span></div>
       {error && <p className="mb-4 text-sm bg-red-50 text-red-700 rounded-lg p-3">{AVISO[error] ?? "No se pudo guardar."}</p>}
       {ok && <p className="mb-4 text-sm bg-emerald-50 text-emerald-800 rounded-lg p-3">Acceso creado. Entrégale a la persona su correo y su contraseña por un canal privado.</p>}
       <section className="bg-white rounded-xl shadow-sm divide-y mb-6">
