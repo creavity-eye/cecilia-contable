@@ -16,6 +16,7 @@
 | 12 | Archivo que no es factura | Registro en cero | Se rechaza con el mensaje "XML no reconocido" |
 | 13 | Factura cargada dos veces | Causación doble | Se descarta por CUFE |
 | 14 | Cambio de norma tributaria | Retenciones mal calculadas | Tarifas y bases son parámetros que confirma el contador; nada sale sin su aprobación |
+| 16 | Cada nuevo despliegue | Unos segundos sin servicio; antes, un correo de Railway de "Deploy Crashed" | Inicio directo con `node` (sin `npm`), una réplica, control de salud en `/api/salud` y reinicio automático si falla. Desplegar fuera del horario de operación |
 | 15 | Muchas sedes o varias réplicas | Choques de escritura | Con 1 réplica alcanza hasta ~20 sedes; por encima, pasar a Postgres (6 pasos en COSTOS.md) |
 
 ## Lo que no se puede garantizar antes de tener el token
