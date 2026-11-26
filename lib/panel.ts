@@ -14,7 +14,7 @@ export function impuestosDeSede(db: DB, s: Sede, mes = MES_ACTUAL) {
   const i = db.sedes.indexOf(s);
   const v = db.ventas.find((x) => x.sedeId === s.id && x.mes === mes);
   const ventas = v?.ventas ?? 0;
-  const t = impuestosSede(ventas, s.tarifaIcaPorMil, true, Math.round(ventas * 0.0004 * (i + 1)), Math.round(ventas * 0.001));
+  const t = impuestosSede(ventas, s.tarifaIcaPorMil, s.cobraAvisos !== false, Math.round(ventas * 0.0004 * (i + 1)), Math.round(ventas * 0.001));
   // Retención en la fuente que la sede practicó a proveedores (cuenta 236540) según la causación de sus facturas.
   const retePracticada = (db.xmlCargados ?? []).filter((x) => x.sedeId === s.id).reduce((a, x) => {
     const c = causar(leerUBL(x.xml, x.sedeId), s.centroCosto);
@@ -57,11 +57,11 @@ export function indicadoresSede(db: DB, s: Sede) {
   const pendientes = db.pendientes.filter((p) => p.sedeId === s.id && p.estado !== "aprobado");
   const erroresBandeja = pendientes.filter((p) => p.estado === "error").length;
 
-  // Semáforo: rojo si hay errores de envío o food cost > 35 % o margen negativo; ámbar si hay ajustes de inventario,
+  // Semáforo: rojo si hay errores de envío o costo de alimentos > 35 % o margen negativo; ámbar si hay ajustes de inventario,
   // partidas sin conciliar o más de 5 pendientes; verde en otro caso. Umbrales de gestión, editables.
   const motivos: string[] = [];
   if (margen < 0) motivos.push("margen negativo");
-  if (foodCost > 0.35) motivos.push("food cost > 35 %");
+  if (foodCost > 0.35) motivos.push("costo de alimentos > 35 %");
   if (wo.error) motivos.push(`${wo.error} envío(s) rechazado(s) por World Office`);
   const ambar: string[] = [];
   if (erroresBandeja) ambar.push(`${erroresBandeja} documento(s) con error en la bandeja`);

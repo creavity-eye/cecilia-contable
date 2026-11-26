@@ -30,7 +30,7 @@ export const REGLAS: Record<string, { cuenta: string; nombre: string; categoria:
   "900777888": { cuenta: "513525", nombre: "Gasto aseo y cafetería", categoria: "Aseo" },
 };
 
-export const RETEFUENTE = { uvt: 52_374, uvtMinimas: 27, tarifa: 0.025 };
+export const RETEFUENTE = { uvt: 52_374, uvtMinimas: 27, tarifa: 0.025, servicios: { uvtMinimas: 4, tarifa: 0.04 } };
 
 export function causar(f: Factura, centroCosto: string): Causacion {
   const avisos: string[] = [];
@@ -54,6 +54,11 @@ export function causar(f: Factura, centroCosto: string): Causacion {
     const ret = Math.round(f.subtotal * RETEFUENTE.tarifa);
     lineas[2] = L("220505", "Proveedores nacionales", f.total - ret, "C");
     lineas.push(L("236540", "Retención en la fuente por compras 2,5 %", ret, "C"));
+  } else if (cta.cuenta.startsWith("5135") && f.subtotal >= RETEFUENTE.servicios.uvtMinimas * RETEFUENTE.uvt) {
+    // Servicios generales (aseo, vigilancia, etc.): 4 % (declarante) desde 4 UVT. El contador confirma la tarifa del proveedor.
+    const ret = Math.round(f.subtotal * RETEFUENTE.servicios.tarifa);
+    lineas[2] = L("220505", "Proveedores nacionales", f.total - ret, "C");
+    lineas.push(L("236525", "Retención en la fuente por servicios 4 %", ret, "C"));
   }
   const d = lineas.reduce((a, l) => a + l.debito, 0), c = lineas.reduce((a, l) => a + l.credito, 0);
   if (Math.abs(f.subtotal + f.iva - f.total) > 1) avisos.push("Subtotal + IVA no coincide con el total de la factura.");

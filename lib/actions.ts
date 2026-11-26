@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { leerDB, guardarDB, generarVentas, type Permiso, type Rol } from "./db";
+import { leerDB, guardarDB, generarVentas, sedesVisibles, type Permiso, type Rol } from "./db";
 import { exigirDueno, usuarioActual } from "./auth";
 
 export async function entrar(fd: FormData) {
@@ -57,7 +57,8 @@ export async function crearSede(fd: FormData) {
   const db = leerDB();
   const n = db.sedes.length + 1;
   const sede = { id: "s" + Date.now(), nombre: String(fd.get("nombre")), municipio: String(fd.get("municipio")),
-    centroCosto: `CC-${100 + n}`, banco: String(fd.get("banco")), tarifaIcaPorMil: Number(fd.get("ica") || 0) };
+    centroCosto: `CC-${100 + n}`, banco: String(fd.get("banco")), tarifaIcaPorMil: Number(fd.get("ica") || 0),
+    cobraAvisos: fd.get("cobraAvisos") === "on" };
   db.sedes.push(sede);
   db.ventas.push(...generarVentas(sede, n));
   guardarDB(db); revalidatePath("/"); redirect("/");
@@ -67,6 +68,7 @@ export async function aprobar(fd: FormData) {
   const u = await usuarioActual();
   if (u.rol === "colaborador") return;
   const db = leerDB(); const p = db.pendientes.find((x) => x.id === fd.get("id"));
-  if (p) p.estado = "aprobado";
+  if (!p || !sedesVisibles(u, db).some((s) => s.id === p.sedeId)) return;
+  p.estado = "aprobado";
   guardarDB(db); revalidatePath("/");
 }

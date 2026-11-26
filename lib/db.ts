@@ -8,6 +8,7 @@ export type Permiso = "soportes" | "inventarios" | "compras" | "nomina" | "banco
 
 export interface Sede {
   id: string; nombre: string; municipio: string; centroCosto: string; banco: string; tarifaIcaPorMil: number;
+  cobraAvisos?: boolean; // avisos y tableros (15 % sobre ICA); si falta se asume true
 }
 export interface Usuario {
   id: string; nombre: string; email: string; rol: Rol; sedes: string[]; permisos: Permiso[]; activo: boolean;
@@ -23,9 +24,9 @@ function rng(seed: number) { return () => { seed = (seed * 1664525 + 1013904223)
 
 // Tarifas ICA: PENDIENTE de verificar contra acuerdos municipales antes del video (valores de ejemplo).
 const SEDES_BASE: Sede[] = [
-  { id: "s1", nombre: "Cecilia Chapinero", municipio: "Bogotá", centroCosto: "CC-101", banco: "Bancolombia", tarifaIcaPorMil: 13.8 },
-  { id: "s2", nombre: "Cecilia Chía", municipio: "Chía", centroCosto: "CC-102", banco: "Davivienda", tarifaIcaPorMil: 10 },
-  { id: "s3", nombre: "Cecilia El Poblado", municipio: "Medellín", centroCosto: "CC-103", banco: "Bancolombia", tarifaIcaPorMil: 10 },
+  { id: "s1", nombre: "Cecilia Chapinero", municipio: "Bogotá", centroCosto: "CC-101", banco: "Bancolombia", tarifaIcaPorMil: 13.8, cobraAvisos: true },
+  { id: "s2", nombre: "Cecilia Chía", municipio: "Chía", centroCosto: "CC-102", banco: "Davivienda", tarifaIcaPorMil: 10, cobraAvisos: true },
+  { id: "s3", nombre: "Cecilia El Poblado", municipio: "Medellín", centroCosto: "CC-103", banco: "Bancolombia", tarifaIcaPorMil: 10, cobraAvisos: true },
 ];
 
 export function generarVentas(sede: Sede, idx: number): VentaMes[] {

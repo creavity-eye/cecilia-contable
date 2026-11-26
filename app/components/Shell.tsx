@@ -11,7 +11,7 @@ export default function Shell({ u, children, oscuro = false }: { u: Usuario; chi
           <span className="font-bold text-[#c9a45c]">Cecilia · Contabilidad</span>
           <nav className="flex gap-3 text-sm">
             <Link href="/">Panel</Link>
-            <Link href="/modulos/facturas">Facturas</Link>
+            {(u.rol !== "colaborador" || u.permisos.includes("soportes")) && <Link href="/modulos/facturas">Facturas</Link>}
             {(u.rol !== "colaborador" || u.permisos.includes("compras")) && <Link href="/modulos/egresos">Egresos</Link>}
             {(u.rol !== "colaborador" || u.permisos.includes("inventarios")) && <Link href="/modulos/inventarios">Inventarios</Link>}
             {(u.rol !== "colaborador" || u.permisos.includes("bancos")) && <Link href="/modulos/bancos">Bancos</Link>}
@@ -29,4 +29,9 @@ export default function Shell({ u, children, oscuro = false }: { u: Usuario; chi
       <main className="max-w-7xl mx-auto px-4 py-6">{children}</main>
     </div>
   );
+}
+
+// Etiqueta discreta para módulos cuyos datos son sintéticos (bancos, inventarios, nómina).
+export function DatosEjemplo() {
+  return <span className="align-middle ml-2 text-[11px] font-normal px-2 py-0.5 rounded-full bg-stone-200 text-stone-600">Datos de ejemplo</span>;
 }

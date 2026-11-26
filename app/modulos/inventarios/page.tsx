@@ -2,7 +2,7 @@ import { usuarioActual } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { leerDB, sedesVisibles } from "@/lib/db";
 import { inventarioPrueba, cruzarInventario, conteoPrueba, sugerirCompras } from "@/lib/modulos";
-import Shell from "../../components/Shell";
+import Shell, { DatosEjemplo } from "../../components/Shell";
 
 const n = (x: number) => x.toLocaleString("es-CO", { maximumFractionDigits: 1 });
 
@@ -13,7 +13,7 @@ export default async function Inventarios() {
   const sedes = sedesVisibles(u, db);
   return (
     <Shell u={u}>
-      <h1 className="text-2xl font-bold">5 · Inventarios y 4 · Planeación de compras</h1>
+      <h1 className="text-2xl font-bold">5 · Inventarios y 4 · Planeación de compras <DatosEjemplo /></h1>
       <p className="text-sm text-stone-500 mb-4">Platos vendidos × receta estándar = consumo teórico. Se compara con el conteo físico; diferencias de más de 3 % generan un ajuste para el contador.</p>
       {sedes.map((s) => {
         const d = inventarioPrueba(db.sedes.indexOf(s));

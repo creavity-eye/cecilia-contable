@@ -21,10 +21,10 @@ export default async function Impuestos() {
       <p className="text-sm text-stone-500 mb-2">ICA según los ingresos y el municipio de cada sede, avisos y tableros, y cruce de ReteICA, retención en la fuente e impuesto al consumo.</p>
       <p className="text-xs text-amber-700 mb-4">Fuentes en docs/FUENTES.md. INC 8 % (ET art. 512-1). ICA: Bogotá 13,8 ‰ vigente, Medellín 10 ‰; Chía y avisos y tableros por confirmar en el estatuto municipal.</p>
       <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
-        <table className="w-full text-sm"><thead className="bg-stone-50 text-left"><tr><th className="p-3">Sede</th><th>Municipio</th><th>Ingresos</th><th>INC 8 %</th><th>ICA (‰)</th><th>Avisos y tableros</th><th>ReteICA a descontar</th><th>ICA neto</th><th>Retefuente a favor</th><th>Retefuente practicada (por pagar)</th></tr></thead>
+        <table className="w-full text-sm"><thead className="bg-stone-50 text-left"><tr><th className="p-3">Sede</th><th>Municipio</th><th>Ventas antes de INC</th><th>INC 8 %</th><th>ICA (‰)</th><th>Avisos y tableros</th><th>ReteICA a descontar</th><th>ICA neto</th><th>Retefuente a favor</th><th>Retefuente practicada (por pagar)</th></tr></thead>
           <tbody>{filas.map(({ s, v, t }) => (
             <tr key={s.id} className="border-t"><td className="p-3 font-medium">{s.nombre}</td><td>{s.municipio}</td><td>{$(v.ventas)}</td><td>{$(t.inc)}</td>
-              <td>{$(t.ica)} ({s.tarifaIcaPorMil})</td><td>{$(t.avisos)}</td><td>{$(t.reteIcaDescontar)}</td><td className="font-medium">{$(t.icaNeto)}</td><td>{$(t.reteFuenteAFavor)}</td><td>{$(t.retePracticada)}</td></tr>))}</tbody></table>
+              <td>{$(t.ica)} ({s.tarifaIcaPorMil})</td><td>{s.cobraAvisos === false ? "No aplica" : $(t.avisos)}</td><td>{$(t.reteIcaDescontar)}</td><td className="font-medium">{$(t.icaNeto)}</td><td>{$(t.reteFuenteAFavor)}</td><td>{$(t.retePracticada)}</td></tr>))}</tbody></table>
       </div>
     </Shell>
   );

@@ -20,7 +20,7 @@ export function aplicarPagos(facturas: FacturaCxP[], pagos: Pago[]): Aplicacion[
       const a = Math.min(s, restante); restante -= a; saldos.set(id, s - a);
       detalle.push({ factura: id, aplicado: a, saldoQueda: s - a });
     }
-    if (restante > 0) avisos.push("Pago mayor al saldo: el excedente queda como anticipo.");
+    if (restante > 0) { anticipos.set(p.proveedor, restante); avisos.push("Pago mayor al saldo: el excedente queda como anticipo (cuenta 133005)."); }
     return { pago: p, detalle, anticipoSobrante: restante, avisos };
   });
 }
@@ -81,6 +81,7 @@ export function sugerirCompras(filas: ReturnType<typeof cruzarInventario>, diasC
 // ---------- Módulo 7: impuestos ----------
 // INC restaurantes 8 % (ET art. 512-1 y 512-9) · VERIFICAR responsabilidad y umbrales vigentes.
 // Avisos y tableros 15 % sobre ICA (Ley 14/1983, art. 37) donde el municipio lo cobre · VERIFICAR por municipio.
+// `ventas` son ingresos ANTES de INC (base gravable); el INC se calcula encima y no se incluye en ellas.
 export function impuestosSede(ventas: number, icaPorMil: number, cobraAvisos: boolean, retenidoIca: number, retenidoFuente: number) {
   const inc = Math.round(ventas * 0.08);
   const ica = Math.round((ventas * icaPorMil) / 1000);

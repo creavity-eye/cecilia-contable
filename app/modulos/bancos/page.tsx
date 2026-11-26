@@ -2,7 +2,7 @@ import { usuarioActual } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { conciliar, datosPrueba, gastosBancariosMes } from "@/lib/conciliacion";
 import { leerDB, sedesVisibles } from "@/lib/db";
-import Shell from "../../components/Shell";
+import Shell, { DatosEjemplo } from "../../components/Shell";
 
 const $ = (n?: number) => n === undefined ? "" : "$" + n.toLocaleString("es-CO");
 const COLOR = { conciliado: "bg-emerald-100 text-emerald-800", datafono: "bg-sky-100 text-sky-800", solo_banco: "bg-amber-100 text-amber-800", solo_libros: "bg-red-100 text-red-700" };
@@ -25,7 +25,7 @@ function Sede({ nombre, banco: entidad, idx }: { nombre: string; banco: string; 
   const n = (e: string) => cruces.filter((c) => c.estado === e).length;
   return (
     <div className="mb-10">
-      <h1 className="text-2xl font-bold">6 · Conciliación bancaria · {nombre} · {entidad} · octubre</h1>
+      <h1 className="text-2xl font-bold">6 · Conciliación bancaria · {nombre} · {entidad} · octubre <DatosEjemplo /></h1>
       <p className="text-sm text-stone-500 mb-4">Cruza el extracto con los egresos, separa los abonos de datáfono (comisión y retenciones), identifica créditos bancarios y tarjetas de crédito, y propone causar los gastos bancarios.</p>
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {(["conciliado", "datafono", "solo_banco", "solo_libros"] as const).map((e) => (

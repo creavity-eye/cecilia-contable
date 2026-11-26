@@ -105,7 +105,7 @@ export default async function Panel() {
         <>
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
             <Kpi k="Ventas" v={M(t.ventas)} sub="consolidado del mes" />
-            <Kpi k="Food cost" v={P(t.foodCost)} sub={`costo de ventas ${M(t.costo)}`} color={t.foodCost > 0.35 ? ROJO : ORO} />
+            <Kpi k="Costo de alimentos" v={P(t.foodCost)} sub={`costo de ventas ${M(t.costo)}`} color={t.foodCost > 0.35 ? ROJO : ORO} />
             <Kpi k="Margen operativo" v={M(t.margen)} sub={t.ventas ? P(t.margen / t.ventas) + " de las ventas" : ""} color={t.margen >= 0 ? VERDE : ROJO} />
             <Kpi k="Saldo en bancos" v={M(t.saldoBanco)} sub={`${t.sinConciliar} partidas sin conciliar · ${M(t.valorSinConciliar)}`} color={TEAL} />
           </section>
@@ -140,7 +140,7 @@ export default async function Panel() {
                 <div className="grid grid-cols-3 gap-2 text-sm mb-4">
                   <div><div className="text-xs text-stone-400">Ventas</div><div className="font-semibold tabular-nums">{M(f.v.ventas)}</div></div>
                   <div><div className="text-xs text-stone-400">Margen</div><div className="font-semibold tabular-nums" style={{ color: f.margen >= 0 ? VERDE : ROJO }}>{M(f.margen)}</div></div>
-                  <div><div className="text-xs text-stone-400">Food cost</div><div className="font-semibold tabular-nums" style={{ color: f.foodCost > 0.35 ? ROJO : ORO }}>{P(f.foodCost)}</div></div>
+                  <div><div className="text-xs text-stone-400">Costo de alimentos</div><div className="font-semibold tabular-nums" style={{ color: f.foodCost > 0.35 ? ROJO : ORO }}>{P(f.foodCost)}</div></div>
                 </div>
                 <Composicion f={f} />
                 <Tendencia f={f} />
@@ -171,7 +171,7 @@ export default async function Panel() {
       {verValores && (
         <section className="grid lg:grid-cols-2 gap-4 mb-6">
           <div className={`${card} p-5`}>
-            <h2 className="font-semibold mb-3">Food cost por sede</h2>
+            <h2 className="font-semibold mb-3">Costo de alimentos por sede</h2>
             <FoodCost filas={filas} />
           </div>
           <div className={`${card} p-5`}>

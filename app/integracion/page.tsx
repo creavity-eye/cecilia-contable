@@ -14,7 +14,15 @@ export default async function Integracion() {
   return (
     <Shell u={u}>
       <h1 className="text-2xl font-bold">Cola de envío a World Office Cloud</h1>
-      <p className="text-sm text-stone-500 mb-4">Solo se envía lo que el contador aprobó. Cada envío queda registrado; los errores se reintentan sin duplicar. Modo: <b>{process.env.WO_MODO ?? "simulado"}</b> (en producción se usa el token de Cecilia y la API REST de World Office).</p>
+      <p className="text-sm text-stone-500 mb-2">Solo se envía lo que el contador aprobó. Cada envío queda registrado; antes de reintentar se busca el documento en World Office para no duplicarlo. Modo: <b>{process.env.WO_MODO ?? "simulado"}</b>.</p>
+      <details className="text-sm bg-white rounded-xl shadow-sm p-3 mb-4"><summary className="cursor-pointer font-medium">Cómo se conecta con World Office Cloud (API verificada)</summary>
+        <ol className="list-decimal ml-5 mt-2 space-y-1 text-stone-600">
+          <li>Cecilia genera el token en World Office → Configuración → API (plan Enterprise). Va en el encabezado <code>Authorization: WO &lt;token&gt;</code> a <code>api.worldoffice.cloud/api/v1</code>.</li>
+          <li>La plataforma traduce NIT, cuenta PUC y centro de costo a los ids de World Office (terceros/identificacion, cuentasContables/consultaCodigo, centrosDeCosto/listarCentroCosto). Si el proveedor no existe, lo crea en terceros/crearTercero.</li>
+          <li>Envía el asiento a <code>contabilidad/crearDocContable</code> y lo contabiliza con <code>contabilidad/contabilizaciones</code>.</li>
+          <li>World Office no tiene ambiente de pruebas: en el concurso el envío es simulado, pero el cuerpo enviado es el mismo que en producción.</li>
+          <li>No se duplica lo que World Office ya hace: la recepción de facturas DIAN, el acuse de eventos y la nómina electrónica se quedan allá.</li>
+        </ol></details>
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         {[["Por aprobar", cnt((x) => !x.aprobado)], ["En cola", cnt((x) => !!x.aprobado && !x.envio)], ["Enviados", cnt((x) => !!x.envio?.ok)], ["Con error", cnt((x) => !!x.envio && !x.envio.ok)]].map(([k, v]) => (
           <div key={k} className="bg-white rounded-xl p-4 shadow-sm"><div className="text-xs text-stone-500">{k}</div><div className="text-2xl font-bold">{v}</div></div>))}
