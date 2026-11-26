@@ -25,7 +25,21 @@ export function conciliar(banco: MovBanco[], libro: MovLibro[], ventasDatafono: 
   return cruces;
 }
 
-export function datosPrueba() {
+// Saldo del extracto al inicio del mes por sede (demo determinista; en producción viene del extracto cargado).
+export function saldoInicialBanco(sedeIdx: number) { return Math.round(62_000_000 * (1 + sedeIdx * 0.18)); }
+
+// Datos de prueba por sede: misma estructura, valores escalados por sede para que cada una tenga su propio extracto.
+export function datosPrueba(sedeIdx = 0) {
+  const f = 1 + sedeIdx * 0.15; const k = (v: number) => Math.round(v * f);
+  const d = datosBase();
+  return {
+    banco: d.banco.map((b) => ({ ...b, valor: /GMF|COMISION/.test(b.descripcion) ? b.valor : k(b.valor) })),
+    libro: d.libro.map((l) => ({ ...l, valor: k(l.valor) })),
+    ventasDatafono: d.ventasDatafono.map((v) => ({ ...v, bruto: k(v.bruto) })),
+  };
+}
+
+function datosBase() {
   const banco: MovBanco[] = [
     { fecha: "2026-10-03", descripcion: "PAGO PROV CARNES DEL SABANA", valor: -4760000 },
     { fecha: "2026-10-05", descripcion: "ABONO DATAFONO REDEBAN", valor: 3858000 },

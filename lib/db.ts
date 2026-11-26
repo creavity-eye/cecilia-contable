@@ -1,6 +1,7 @@
 // Capa de datos del demo. Persistencia en data/db.json (en producción: Supabase/Postgres con RLS).
 import fs from "node:fs";
 import path from "node:path";
+import { xmlPrueba, PROVEEDORES_PRUEBA } from "./causacion";
 
 export type Rol = "dueno" | "contador" | "colaborador";
 export type Permiso = "soportes" | "inventarios" | "compras" | "nomina" | "bancos" | "impuestos";
@@ -38,16 +39,40 @@ export function generarVentas(sede: Sede, idx: number): VentaMes[] {
   });
 }
 
+// Descripciones realistas por módulo para la bandeja de aprobación del demo.
+const DOCS: Record<string, string[]> = {
+  "Egresos": ["Comprobante de egreso a Carnes del Sabana", "Anticipo a Empaques Andinos", "Pago servicios públicos"],
+  "Nómina": ["Liquidación 2ª quincena de octubre", "Horas extra y dominicales del mes", "Liquidación de contrato"],
+  "Inventarios": ["Ajuste por merma de carne de res", "Ajuste conteo físico de papa", "Traslado de insumos entre sedes"],
+  "Conciliación bancaria": ["Causar GMF 4x1000 del mes", "Causar comisión de datáfono", "Abono sin soporte en libros"],
+  "Impuestos": ["Borrador declaración INC bimestral", "Borrador ICA del periodo", "Retenciones practicadas del mes"],
+  "Facturas de compra": ["Proveedor nuevo sin regla de cuenta", "Nota crédito por devolución", "Factura con diferencia de IVA"],
+};
+
 function seed(): DB {
-  const modulos = ["Facturas de compra", "Egresos", "Nómina", "Inventarios", "Conciliación bancaria", "Impuestos"];
+  const modulos = Object.keys(DOCS);
   const r = rng(7);
   const pendientes: Pendiente[] = [];
   SEDES_BASE.forEach((s) => modulos.forEach((m, j) => {
-    const n = Math.floor(r() * 4);
+    const n = 1 + Math.floor(r() * 2);
     for (let k = 0; k < n; k++) pendientes.push({ id: `p-${s.id}-${j}-${k}`, sedeId: s.id, modulo: m,
-      descripcion: `${m} · documento ${k + 1}`, valor: Math.round(r() * 8e6),
-      estado: r() > 0.8 ? "error" : "por_aprobar" });
+      descripcion: `${m} · ${DOCS[m][k % DOCS[m].length]}`, valor: Math.round(3e5 + r() * 7.5e6),
+      estado: r() > 0.85 ? "error" : "por_aprobar" });
   }));
+  // Facturas XML de prueba por sede con estados mezclados: enviadas a WO, en cola, con error y por aprobar.
+  const xmlCargados: NonNullable<DB["xmlCargados"]> = [];
+  SEDES_BASE.forEach((s, i) => {
+    PROVEEDORES_PRUEBA.forEach(([nit, nom], j) => {
+      const n = i * 10 + j; const xml = xmlPrueba(n, nit, nom, 800000 + ((n * 373211) % 4200000));
+      // Chía aún no aprueba la factura del proveedor nuevo; en las otras sedes WO la rechaza (tercero inexistente).
+      if (i === 1 && nit === "901999000") { xmlCargados.push({ sedeId: s.id, xml }); return; }
+      const ok = nit !== "901999000";
+      const envio = j < 2 || !ok ? { ok, idWO: ok ? `WO-FC-${10400 + n}` : undefined, error: ok ? undefined : "Tercero no existe en World Office: crear en Terceros y reintentar.", fecha: "2026-10-28T15:00:00.000Z", intentos: ok ? 1 : 2 } : undefined;
+      xmlCargados.push({ sedeId: s.id, xml, aprobado: j !== 3, envio });
+    });
+    xmlCargados.push({ sedeId: s.id, xml: xmlPrueba(50 + i, "900333444", "Fruver La Huerta SAS", 1_150_000 + i * 240_000) });
+  });
+  xmlCargados.push({ sedeId: "s1", xml: xmlPrueba(99, "900111222", "Carnes del Sabana SAS", 350000, true), aprobado: true });
   return {
     sedes: SEDES_BASE,
     usuarios: [
@@ -57,6 +82,7 @@ function seed(): DB {
     ],
     ventas: SEDES_BASE.flatMap(generarVentas),
     pendientes,
+    xmlCargados,
   };
 }
 

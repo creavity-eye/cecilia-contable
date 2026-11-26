@@ -1,6 +1,7 @@
 import { usuarioActual } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { conciliar, datosPrueba } from "@/lib/conciliacion";
+import { leerDB, sedesVisibles } from "@/lib/db";
 import Shell from "../../components/Shell";
 
 const $ = (n?: number) => n === undefined ? "" : "$" + n.toLocaleString("es-CO");
@@ -10,13 +11,21 @@ const TXT = { conciliado: "conciliado", datafono: "datáfono", solo_banco: "solo
 export default async function Bancos() {
   const u = await usuarioActual();
   if (u.rol === "colaborador" && !u.permisos.includes("bancos")) redirect("/");
-  const { banco, libro, ventasDatafono } = datosPrueba();
-  const cruces = conciliar(banco, libro, ventasDatafono);
-  const n = (e: string) => cruces.filter((c) => c.estado === e).length;
-
+  const db = leerDB();
   return (
     <Shell u={u}>
-      <h1 className="text-2xl font-bold">6 · Conciliación bancaria · Chapinero · octubre</h1>
+      {sedesVisibles(u, db).map((s) => <Sede key={s.id} nombre={s.nombre} banco={s.banco} idx={db.sedes.indexOf(s)} />)}
+    </Shell>
+  );
+}
+
+function Sede({ nombre, banco: entidad, idx }: { nombre: string; banco: string; idx: number }) {
+  const { banco, libro, ventasDatafono } = datosPrueba(idx);
+  const cruces = conciliar(banco, libro, ventasDatafono);
+  const n = (e: string) => cruces.filter((c) => c.estado === e).length;
+  return (
+    <div className="mb-10">
+      <h1 className="text-2xl font-bold">6 · Conciliación bancaria · {nombre} · {entidad} · octubre</h1>
       <p className="text-sm text-stone-500 mb-4">Cruza el extracto con los egresos, separa los abonos de datáfono (comisión y retenciones) y propone causar los gastos bancarios.</p>
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {(["conciliado", "datafono", "solo_banco", "solo_libros"] as const).map((e) => (
@@ -33,6 +42,6 @@ export default async function Bancos() {
               <td>{c.nota}</td>
             </tr>))}</tbody></table>
       </section>
-    </Shell>
+    </div>
   );
 }
