@@ -23,7 +23,10 @@ const pag = (f: Filtro) => ({ pagina: 0, registrosPorPagina: 1, filtros: [{ ...f
 
 export class WorldOfficeClient {
   private cache = new Map<string, number>();
-  constructor(private modo: "simulado" | "real" = (process.env.WO_MODO as "real") ?? "simulado") {}
+  constructor(private modo: "simulado" | "real" = (process.env.WO_MODO as "real") ?? "simulado") {
+    if (this.modo === "real") for (const k of ["WO_TOKEN", "WO_EMPRESA_ID", "WO_FORMA_PAGO_ID"])
+      if (!process.env[k]) throw new Error(`Modo real sin ${k}: no se envía nada para no escribir en la empresa equivocada.`);
+  }
 
   validar(d: DocumentoWO): string | null {
     if (!d.tercero) return "Falta el tercero (NIT).";
@@ -64,16 +67,34 @@ export class WorldOfficeClient {
       if (((prev.body as { data?: { content?: unknown[] } })?.data?.content?.length ?? 0) > 0)
         return { ok: true, idWO: "ya existía (no se duplicó)", ms: Date.now() - t0 };
       const payload = await this.payload(d);
-      const r = await this.http("POST", "/contabilidad/crearDocContable", payload);
+      // Crear NO se reintenta en caliente: si la respuesta se pierde, el documento pudo quedar creado.
+      // El siguiente envío de la cola lo busca primero con listarDocContable y así no se duplica.
+      const r = await this.http("POST", "/contabilidad/crearDocContable", payload, false);
       if (r.status === 409) return { ok: false, error: "World Office: documento duplicado (409).", ms: Date.now() - t0 };
       if (r.status >= 300) return { ok: false, error: `World Office respondió ${r.status}.`, ms: Date.now() - t0 };
       const b = r.body as { data?: { id?: number }; id?: number };
       const id = b?.data?.id ?? b?.id;
-      if (id) await this.http("POST", "/contabilidad/contabilizaciones", { documentoId: id });
+      if (id) {
+        const c = await this.http("POST", "/contabilidad/contabilizaciones", { documentoId: id }).catch(() => ({ status: 0 }));
+        if (c.status === 0 || c.status >= 300) return { ok: true, idWO: `${id} (creado; contabilizar en World Office)`, ms: Date.now() - t0, payload };
+      }
       return { ok: true, idWO: String(id ?? ""), ms: Date.now() - t0, payload };
     } catch (e) {
       return { ok: false, error: (e as Error).message, ms: Date.now() - t0 };
     }
+  }
+
+  // Solo lectura: lista empresas y verifica que WO_EMPRESA_ID exista. 401 = token inválido o vencido.
+  async probar(): Promise<string> {
+    if (this.modo === "simulado") return "Modo simulado: no se llama a World Office. Para conectar, definir WO_MODO=real y WO_TOKEN.";
+    try {
+      const r = await this.http("POST", "/empresas/listarEmpresas", { pagina: 0, registrosPorPagina: 50, filtros: [] });
+      if (r.status === 401 || r.status === 403) return "World Office rechazó el token (vencido o inválido). Generar uno nuevo en Configuración → API.";
+      if (r.status >= 300) return `World Office respondió ${r.status}.`;
+      const lista = ((r.body as { data?: { content?: { id: number; nombre?: string; razonSocial?: string }[] } })?.data?.content) ?? [];
+      const e = lista.find((x) => x.id === EMPRESA_ID);
+      return e ? `Conexión correcta. Empresa: ${e.razonSocial ?? e.nombre ?? e.id}.` : `Token correcto, pero WO_EMPRESA_ID=${EMPRESA_ID} no está entre las empresas: ${lista.map((x) => `${x.id} ${x.razonSocial ?? x.nombre ?? ""}`).join(", ")}.`;
+    } catch (e) { return `Sin conexión con World Office: ${(e as Error).message}`; }
   }
 
   // Código → id de WO, con caché: tercero por identificación, cuenta por código, centro de costo por código.
@@ -93,12 +114,20 @@ export class WorldOfficeClient {
     this.cache.set(k, v); return v;
   }
 
-  private async http(method: string, path: string, body?: unknown) {
+  private async http(method: string, path: string, body?: unknown, reintentar = true) {
     const token = process.env.WO_TOKEN;
     if (!token) throw new Error("Falta WO_TOKEN (se genera en World Office → Configuración → API).");
-    const res = await fetch(BASE + path, { method, headers: { Authorization: `WO ${token}`, "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined });
-    return { status: res.status, body: await res.json().catch(() => null) };
+    // Timeout de 20 s y 3 intentos con espera ante 429/5xx o caída de red: una lentitud de WO no cuelga la cola.
+    let ultimo: unknown;
+    for (let intento = 0; intento < 3; intento++) {
+      try {
+        const res = await fetch(BASE + path, { method, signal: AbortSignal.timeout(20_000),
+          headers: { Authorization: `WO ${token}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+        if (reintentar && (res.status === 429 || res.status >= 500) && intento < 2) { await new Promise((ok) => setTimeout(ok, 1500 * (intento + 1))); continue; }
+        return { status: res.status, body: await res.json().catch(() => null) };
+      } catch (e) { ultimo = e; if (!reintentar) break; await new Promise((ok) => setTimeout(ok, 1500 * (intento + 1))); }
+    }
+    throw new Error(`World Office no respondió (${(ultimo as Error)?.message ?? "sin respuesta"}).`);
   }
 }
 

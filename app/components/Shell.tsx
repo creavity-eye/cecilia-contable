@@ -23,6 +23,7 @@ export default function Shell({ u, children, oscuro = false }: { u: Usuario; chi
             {u.rol === "dueno" && <Link href="/sedes/nueva">+ Sede</Link>}
           </nav>
           <span className="ml-auto text-sm">{u.nombre} · <b>{etiqueta}</b></span>
+          <Link href="/cuenta" className="text-sm underline mr-3">Mi cuenta</Link>
           <form action={salir}><button className="text-sm underline">Salir</button></form>
         </div>
       </header>

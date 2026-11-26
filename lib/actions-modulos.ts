@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { leerDB, guardarDB, sedesVisibles } from "./db";
+import { leerDB, guardarDB, sedesVisibles, conDB } from "./db";
+import { DEMO } from "./config";
 import { usuarioActual } from "./auth";
 import { xmlPrueba, PROVEEDORES_PRUEBA, leerUBL } from "./causacion";
 
@@ -50,24 +51,48 @@ export async function aprobarFactura(fd: FormData) {
   guardarDB(db); revalidatePath("/modulos/facturas");
 }
 
+// Envío a World Office a prueba de dobles: cada documento se marca "enviando" y se guarda ANTES de llamar
+// a la API, y el resultado se guarda apenas llega. Un segundo clic, una caída o un reinicio no lo duplican:
+// lo que quedó "enviando" más de 10 minutos se reintenta, y en modo real el conector busca primero si ya existe.
+let enviandoLote = false;
 export async function enviarAWO() {
   const u = await usuarioActual(); if (u.rol === "colaborador") return;
-  const { WorldOfficeClient } = await import("./worldoffice");
-  const { leerUBL, causar, aDocumentoWO } = await import("./causacion");
-  const wo = new WorldOfficeClient();
-  const db = leerDB();
-  for (const x of db.xmlCargados ?? []) {
-    if (!x.aprobado || x.envio?.ok) continue;
-    const sede = db.sedes.find((s) => s.id === x.sedeId)!;
-    const doc = aDocumentoWO(causar(leerUBL(x.xml, x.sedeId), sede.centroCosto), sede.nombre);
-    const r = await wo.enviar(doc);
-    x.envio = { ok: r.ok, idWO: r.idWO, error: r.error, fecha: new Date().toISOString(), intentos: (x.envio?.intentos ?? 0) + 1 };
-  }
-  guardarDB(db); revalidatePath("/integracion");
+  if (enviandoLote) return;
+  enviandoLote = true;
+  try {
+    const { WorldOfficeClient } = await import("./worldoffice");
+    const { leerUBL, causar, aDocumentoWO } = await import("./causacion");
+    let wo: InstanceType<typeof WorldOfficeClient>;
+    try { wo = new WorldOfficeClient(); } catch { return; } // configuración incompleta: se ve en la pantalla de integración
+    const limite = Date.now() - 10 * 60_000;
+    const ids = (leerDB().xmlCargados ?? []).map((x, i) => ({ x, i }))
+      .filter(({ x }) => x.aprobado && !x.envio?.ok && (!x.enviando || +new Date(x.enviando) < limite)).map(({ i }) => i);
+    for (const i of ids) {
+      const x = await conDB((db) => { const d = db.xmlCargados![i]; d.enviando = new Date().toISOString(); return d; });
+      const sede = leerDB().sedes.find((s) => s.id === x.sedeId);
+      let r: { ok: boolean; idWO?: string; error?: string };
+      try {
+        if (!sede) throw new Error("La sede de este documento ya no existe.");
+        r = await wo.enviar(aDocumentoWO(causar(leerUBL(x.xml, x.sedeId), sede.centroCosto), sede.nombre));
+      } catch (e) { r = { ok: false, error: (e as Error).message }; }
+      await conDB((db) => { const d = db.xmlCargados![i]; delete d.enviando;
+        d.envio = { ok: r.ok, idWO: r.idWO, error: r.error, fecha: new Date().toISOString(), intentos: (d.envio?.intentos ?? 0) + 1 }; });
+    }
+  } finally { enviandoLote = false; }
+  revalidatePath("/integracion"); revalidatePath("/");
 }
 
 export async function aprobarTodas() {
-  const u = await usuarioActual(); if (u.rol === "colaborador") return;
+  const u = await usuarioActual(); if (u.rol === "colaborador" || !DEMO) return; // atajo solo para la demo
   const db = leerDB(); (db.xmlCargados ?? []).forEach((x) => (x.aprobado = true));
   guardarDB(db); revalidatePath("/integracion"); revalidatePath("/modulos/facturas");
+}
+
+// Prueba de conexión de solo lectura (lista empresas): confirma token, URL y empresa sin escribir nada en World Office.
+export async function probarConexionWO() {
+  const u = await usuarioActual(); if (u.rol === "colaborador") return;
+  const { WorldOfficeClient } = await import("./worldoffice");
+  let r: string;
+  try { r = await new WorldOfficeClient().probar(); } catch (e) { r = (e as Error).message; }
+  redirect(`/integracion?prueba=${encodeURIComponent(r)}`);
 }
