@@ -114,9 +114,9 @@ Unos 40 segundos por módulo. Pasa por cada pantalla y di una sola idea.
 - Ese histórico se toma de las exportaciones de Cecilia, se valida que cuadre contra los saldos migrados y queda consultable aquí o cargado en World Office Cloud, según lo que se defina en el contrato.
 
 ## 10. Manual, costo y cierre · 15:30–16:30
-**Pantalla:** el manual de onboarding y luego el panel.
+**Pantalla:** menú **Manual** (el manual de onboarding dentro de la plataforma) y luego el panel.
 **Dices:**
-- Hay un manual paso a paso para una persona no técnica.
+- Hay un manual paso a paso para una persona no técnica, dentro de la misma plataforma: cada usuario lo tiene a un clic.
 - **Costo mensual:** unos 5 a 8 dólares con tres sedes y 10 a 15 con diez, en Railway. World Office ya lo paga Cecilia.
 - **Mantenimiento:** respaldo diario automático y un monitor de salud. Si el token vence, la plataforma lo avisa.
 - **Arranque:** el día que entra el token se configura en un día, se hace un primer envío controlado de tres facturas y se corren dos semanas en paralelo con el contador.
